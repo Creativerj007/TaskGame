@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Agency Quest</title>
+    <style>
+        :root {
+            --bg-color: #ffe6e6;
+            --accent: #ff4d4d;
+            --text: #2d3436;
+            --card-bg: rgba(255, 255, 255, 0.9);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            transition: background-color 0.8s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overscroll-behavior: none; 
+        }
+
+        /* MOBILE OPTIMIZATIONS */
+        button, input { touch-action: manipulation; }
+
+        .hud {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            width: 100%;
+            max-width: 600px;
+            margin-bottom: 20px;
+        }
+
+        .hud-card {
+            background: var(--card-bg);
+            padding: 15px;
+            border-radius: 16px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            backdrop-filter: blur(10px);
+        }
+
+        .hud-card h3 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; color: #777; margin-bottom: 5px; }
+        .score-big { font-size: 2rem; font-weight: 800; color: var(--accent); }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            box-sizing: border-box;
+        }
+
+        .input-group { display: flex; gap: 10px; margin-bottom: 20px; }
+        
+        input {
+            padding: 15px;
+            border: none;
+            background: #f0f2f5;
+            border-radius: 12px;
+            font-size: 1rem;
+            outline: none;
+        }
+        
+        #taskInput { flex: 2; }
+        #timeInput { flex: 1; min-width: 60px; }
+
+        .btn-add {
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            width: 50px;
+            border-radius: 12px;
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        ul { list-style: none; padding: 0; margin: 0; }
+
+        .task-item {
+            background: white;
+            margin-bottom: 12px;
+            padding: 16px;
+            border-radius: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+            transition: all 0.2s;
+        }
+
+        .task-info strong { display: block; font-size: 1.05rem; margin-bottom: 4px; }
+        .task-info span { font-size: 0.85rem; color: #888; background: #f0f0f0; padding: 3px 8px; border-radius: 6px; }
+
+        /* BUTTON GROUP */
+        .actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-complete {
+            background: #e0e0e0;
+            color: #333;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        
+        .btn-complete.active { background: #2ecc71; color: white; }
+
+        .btn-delete {
+            background: #ff7675;
+            color: white;
+            border: none;
+            width: 36px;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* COMPLETED STATE */
+        .task-item.completed { opacity: 0.6; background: #f9f9f9; }
+        .task-item.completed strong { text-decoration: line-through; color: #999; }
+
+        .btn-end-day {
+            background: #2d3436;
+            color: white;
+            padding: 18px;
+            width: 100%;
+            border: none;
+            border-radius: 16px;
+            margin-top: 25px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* SYNC AREA */
+        .sync-area {
+            margin-top: 30px;
+            text-align: center;
+        }
+        .btn-link {
+            background: none;
+            border: none;
+            color: #777;
+            text-decoration: underline;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        /* LEVEL STYLES */
+        body.level-red { --bg-color: #ffcccc; --accent: #ff4757; }
+        body.level-orange { --bg-color: #ffedcc; --accent: #ffa502; }
+        body.level-green { --bg-color: #d1f2eb; --accent: #2ed573; }
+        body.level-gold { background-image: linear-gradient(120deg, #f6d365 0%, #fda085 100%); --accent: #e67e22; --card-bg: rgba(255,255,255,0.95); }
+
+    </style>
+</head>
+<body class="level-red">
+
+    <div class="hud">
+        <div class="hud-card">
+            <h3>High Score</h3>
+            <div id="highScoreDisplay" class="score-big">0</div>
+        </div>
+        <div class="hud-card">
+            <h3>Today</h3>
+            <div id="currentScoreDisplay" class="score-big">0</div>
+        </div>
+    </div>
+
+    <div class="container">
+        <h2 style="margin: 0 0 20px 0; font-size: 1.4rem;">Today's Quest</h2>
+        
+        <div class="input-group">
+            <input type="text" id="taskInput" placeholder="Task name...">
+            <input type="number" id="timeInput" placeholder="Min">
+            <button class="btn-add" onclick="addTask()">＋</button>
+        </div>
+
+        <ul id="taskList"></ul>
+
+        <button class="btn-end-day" onclick="endDay()">End Day (Bank Points)</button>
+
+        <div class="sync-area">
+            <button class="btn-link" onclick="exportData()">💾 Save Game Code</button> | 
+            <button class="btn-link" onclick="importData()">📂 Load Game Code</button>
+        </div>
+    </div>
+
+    <script>
+        // --- LOGIC ---
+        let currentScore = 0;
+        let highScore = localStorage.getItem('agencyHighScore') || 0;
+        let history = JSON.parse(localStorage.getItem('agencyHistory')) || [];
+
+        const scoreEl = document.getElementById('currentScoreDisplay');
+        const highScoreEl = document.getElementById('highScoreDisplay');
+        const taskList = document.getElementById('taskList');
+        const body = document.body;
+
+        // Init
+        highScoreEl.innerText = highScore;
+        updateTheme();
+
+        function updateScore(points) {
+            currentScore += points;
+            scoreEl.innerText = currentScore;
+            
+            // Logic to prevent negative scores visually
+            if (currentScore < 0) currentScore = 0;
+
+            if (currentScore > highScore) {
+                highScore = currentScore;
+                highScoreEl.innerText = highScore;
+                localStorage.setItem('agencyHighScore', highScore);
+            }
+            updateTheme();
+        }
+
+        function updateTheme() {
+            body.className = ''; 
+            if (currentScore < 20) body.classList.add('level-red');
+            else if (currentScore < 100) body.classList.add('level-orange');
+            else if (currentScore <= 150) body.classList.add('level-green');
+            else body.classList.add('level-gold');
+        }
+
+        function addTask() {
+            const taskText = document.getElementById('taskInput').value;
+            const timeVal = parseInt(document.getElementById('timeInput').value);
+
+            if (!taskText || !timeVal) { alert("Enter task & time!"); return; }
+
+            const points = Math.ceil(timeVal / 5); 
+
+            const li = document.createElement('li');
+            li.className = 'task-item';
+            li.innerHTML = `
+                <div class="task-info">
+                    <strong>${taskText}</strong>
+                    <span>${timeVal}m = ${points}pts</span>
+                </div>
+                <div class="actions">
+                    <button class="btn-complete active" onclick="completeTask(this, ${points})">Done</button>
+                    <button class="btn-delete" onclick="deleteTask(this, ${points})">✕</button>
+                </div>
+            `;
+            taskList.prepend(li);
+            
+            document.getElementById('taskInput').value = '';
+            document.getElementById('timeInput').value = '';
+        }
+
+        function completeTask(btn, points) {
+            const li = btn.closest('.task-item');
+            
+            // Prevent clicking twice
+            if(li.classList.contains('completed')) return;
+
+            li.classList.add('completed');
+            btn.innerText = '✔';
+            btn.style.background = 'transparent';
+            btn.style.color = '#2ecc71';
+            updateScore(points);
+        }
+
+        function deleteTask(btn, points) {
+            const li = btn.closest('.task-item');
+            
+            // If the task was ALREADY completed, we must subtract the points (Undo)
+            if (li.classList.contains('completed')) {
+                updateScore(-points);
+            }
+
+            // Remove the element from the screen
+            li.remove();
+        }
+
+        function endDay() {
+            if(confirm("End day and reset score?")) {
+                const date = new Date().toLocaleDateString();
+                history.unshift({ date: date, score: currentScore });
+                localStorage.setItem('agencyHistory', JSON.stringify(history));
+                currentScore = 0;
+                scoreEl.innerText = 0;
+                taskList.innerHTML = '';
+                updateTheme();
+            }
+        }
+
+        // --- SYNC FEATURES ---
+        function exportData() {
+            const data = {
+                hs: highScore,
+                h: history,
+                cs: currentScore
+            };
+            const code = btoa(JSON.stringify(data)); 
+            prompt("Copy this code and paste it on your other device:", code);
+        }
+
+        function importData() {
+            const code = prompt("Paste your game code here:");
+            if(code) {
+                try {
+                    const data = JSON.parse(atob(code));
+                    highScore = parseInt(data.hs) || 0;
+                    history = data.h || [];
+                    localStorage.setItem('agencyHighScore', highScore);
+                    localStorage.setItem('agencyHistory', JSON.stringify(history));
+                    highScoreEl.innerText = highScore;
+                    alert("Game Loaded! High score updated.");
+                } catch (e) {
+                    alert("Invalid code!");
+                }
+            }
+        }
+    </script>
+</body>
+</html>
